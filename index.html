@@ -35,7 +35,7 @@ i{font-style:normal}.t .th{color:var(--c1)}.t .en{color:var(--c3)}.t .cm{color:v
 .k{color:var(--kw)}.f{color:var(--fn)}
 .con .t{color:#8be6a8}
 .row.active{background:linear-gradient(90deg,rgba(255,255,255,.10),rgba(255,255,255,.02));border-left-color:var(--ok);-webkit-box-reflect:below 4px linear-gradient(transparent 50%,rgba(255,255,255,.2))}
-.row.active .t{color:#fff;text-shadow:0 0 14px color-mix(in srgb,var(--glow) 45%,transparent)}
+.row.active .t{color:#fff;text-shadow:0 0 calc(14px + 22px*var(--pulse,0)) color-mix(in srgb,var(--glow) 45%,transparent)}
 .row.active .n{color:#9aa3bd}
 .cur{display:none;position:relative}
 .row.active .cur{display:inline}
@@ -121,6 +121,8 @@ html[data-th=tokyo]{--bg:#1a1b26;--bg2:#24283b;--glow:#7aa2f7;--ok:#9ece6a;--c0:
 html[data-th=nord]{--bg:#2e3440;--bg2:#3b4252;--glow:#88c0d0;--ok:#a3be8c;--c0:#eceff4;--c1:#ebcb8b;--c2:#b48ead;--c3:#88c0d0;--cm:#616e88;--m:#81a1c1;--s:#a3be8c;--pk:#bf616a;--kw:#81a1c1;--fn:#88c0d0}
 html[data-th=catppuccin]{--bg:#1e1e2e;--bg2:#313244;--glow:#cba6f7;--ok:#a6e3a1;--c0:#cdd6f4;--c1:#fab387;--c2:#cba6f7;--c3:#89dceb;--cm:#6c7086;--m:#89b4fa;--s:#a6e3a1;--pk:#f5c2e7;--kw:#cba6f7;--fn:#89b4fa}
 html[data-ct] #bg{display:none}
+#toast{position:fixed;left:50%;bottom:calc(70px + env(safe-area-inset-bottom));transform:translateX(-50%);max-width:min(92vw,560px);display:flex;gap:10px;align-items:center;background:#10131dee;border:1px solid #2a3148;border-radius:10px;padding:10px 14px;font-size:14px;line-height:1.4;color:#e8ecf8;z-index:9;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.on{opacity:1;pointer-events:auto}
 .tab2{margin-left:14px;color:#6b7390;font-size:12px}
 .t .id0{color:var(--c2)}.t .id1{color:var(--c1)}.t .id2{color:var(--pk)}.t .id3{color:var(--c0)}
 .t .fn{color:var(--m)}.t .ar,.t .st{color:var(--s)}
@@ -136,6 +138,7 @@ body.codestyle .row.active .t i{filter:brightness(1.2)}
 <div id="codebg"><div id="cbi"></div></div>
 <div id="pw"><div id="yt"></div></div>
 <canvas id="fx"></canvas>
+<div id="toast" role="status"><span id="tmsg"></span><button id="popb" hidden>เปิดในแท็บใหม่</button></div>
 <div id="dof"></div>
 <div id="stage"><div id="editor">
   <div id="tabs"><i class="d"></i><i class="d"></i><i class="d"></i><b id="tabn">lyrics.ts</b><span id="tab2" class="tab2"></span></div>
@@ -173,6 +176,7 @@ body.codestyle .row.active .t i{filter:brightness(1.2)}
   <div class="r"><button id="clc">ล้างเนื้อเพลงที่จำไว้</button><button id="rps">ลืมค่าตั้งเพลงนี้</button></div>
   <div class="r"><button id="mic"></button><button id="cap"></button></div>
   <div style="font-size:12px;color:#6b7390">ให้เอฟเฟกต์ขยับตามจังหวะเพลง ไมค์ฟังจากลำโพง (ใช้ไม่ได้กับหูฟัง) · เสียงจากคอมใช้ได้เฉพาะ Chrome/Edge บนคอม ตอนเลือกให้ติ๊ก "แชร์เสียงแท็บ"</div>
+  <div id="vu" title="ระดับเสียงที่ได้ยิน" style="height:6px;border-radius:3px;background:#171b29;overflow:hidden"><i style="display:block;height:100%;width:0;background:var(--glow)"></i></div>
   <details><summary>ปรับความแรงเอฟเฟกต์</summary>
     <label class="sl">เบลอขอบ<input type="range" id="bsl" min="0" max="16" step="1"></label>
     <label class="sl">ประกาย<input type="range" id="ssl" min="0" max="2" step="0.1"></label>
@@ -269,7 +273,7 @@ function place(){
 const ZOOM={clip:store.get('z_clip',null),pan:store.get('z_pan',null)};
 const defZ=()=>mode==='pan'?1:(document.body.classList.contains('p916')||innerWidth<innerHeight?1.2:2.6);
 const zf=()=>ZOOM[mode]??defZ();
-let tiltStr='',follow=store.get('follow',true),snd=store.get('snd',false),fxs=store.get('fx_sp',1),tiltK=store.get('fx_ti',1),blurPx=store.get('fx_bl',7),auK=store.get('fx_au',1),lstyle=store.get('lstyle','code'),aStream=null,aSrc=null,aAn=null,aCtx=null,aBuf=null,aKind='',lvl=0,avg=0,env=0,lastP=0,applying=false,lastSnap='',frame=store.get('frame',true),ac=null,lastClk=0,lastSN=-1,lastSI=-2,rec=null,chunks=[];
+let tiltStr='',follow=store.get('follow',true),snd=store.get('snd',false),fxs=store.get('fx_sp',1),tiltK=store.get('fx_ti',1),blurPx=store.get('fx_bl',7),auK=store.get('fx_au',1),lstyle=store.get('lstyle','code'),aStream=null,aSrc=null,aAn=null,aCtx=null,aBuf=null,aKind='',lvl=0,avg=0,env=0,lastP=0,applying=false,lastSnap='',heard=false,pk=.06,wantPop=false,lastRes=0,frame=store.get('frame',true),ac=null,lastClk=0,lastSN=-1,lastSI=-2,rec=null,chunks=[];
 function camera(){
   const now=performance.now(),dt=Math.min(.1,(now-lastF)/1000||0);lastF=now;
   if(!panning())return;
@@ -659,6 +663,7 @@ addEventListener('keydown',e=>{
 });
 async function toggleRec(){
   if(rec){rec.stop();return}
+  if(!allowed('display-capture')){wantPop=true;$('#st').textContent='หน้านี้ถูกฝังในเว็บอื่น (iframe) เบราว์เซอร์จึงไม่ยอมให้อัดหน้าจอ ให้เปิดหน้านี้ในแท็บใหม่ด้วยปุ่มข้างข้อความนี้';return}
   if(!(navigator.mediaDevices&&navigator.mediaDevices.getDisplayMedia&&window.MediaRecorder)){
     $('#st').textContent='อัดคลิปจากเว็บได้เฉพาะ Chrome บนคอม ถ้าใช้มือถือหรือแท็บเล็ตให้ใช้ปุ่มอัดหน้าจอของเครื่องแทน';return}
   try{
@@ -677,7 +682,7 @@ async function toggleRec(){
     rec=r;r.start(1000);$('#rec').textContent='■ หยุดอัด';
     $('#panel').classList.add('off');
     $('#st').textContent='กำลังอัด… กด ⚙ แล้ว "หยุดอัด" เพื่อบันทึก';
-  }catch(e){$('#st').textContent='ยกเลิกการอัดหรือเบราว์เซอร์ไม่อนุญาต ตอนเลือกให้เลือก "แท็บนี้" และติ๊ก "แชร์เสียงแท็บ"'}
+  }catch(e){if(framed)wantPop=true;$('#st').textContent='ยกเลิกการอัดหรือเบราว์เซอร์ไม่อนุญาต ตอนเลือกให้เลือก "แท็บนี้" และติ๊ก "แชร์เสียงแท็บ"'}
 }
 $('#rec').onclick=toggleRec;
 function shareUrl(){return location.href.split('#')[0]+'#v='+curId+(off?'&o='+off:'')}
@@ -745,44 +750,69 @@ function codify(text,i){
 function drawSty(){document.body.classList.toggle('codestyle',lstyle==='code');$('#sty').textContent='เนื้อเพลง: '+(lstyle==='code'?'สไตล์โค้ด':'ข้อความ')}
 $('#sty').onclick=()=>{lstyle=lstyle==='code'?'text':'code';store.set('lstyle',lstyle);drawSty();build()};
 function drawAud(){$('#mic').textContent='🎤 ไมค์: '+(aKind==='mic'?'เปิด':'ปิด');$('#cap').textContent='🖥 เสียงจากคอม: '+(aKind==='cap'?'เปิด':'ปิด')}
+function allowed(f){try{const pp=document.permissionsPolicy||document.featurePolicy;return pp&&pp.allowsFeature?pp.allowsFeature(f):true}catch(e){return true}}
+const framed=(()=>{try{return window.top!==window}catch(e){return true}})();
+const vuI=$('#vu i');
 function audioStop(){
   if(aStream)aStream.getTracks().forEach(t=>t.stop());
   try{aSrc&&aSrc.disconnect()}catch(e){}
-  aStream=null;aSrc=null;aKind='';lvl=0;env=0;drawAud();
+  aStream=null;aSrc=null;aKind='';lvl=0;env=0;pk=.06;heard=false;drawAud();
 }
 async function audioStart(kind){
   const was=aKind;audioStop();
   if(was===kind){$('#st').textContent='ปิดการฟังเสียงแล้ว';return}
-  const md=navigator.mediaDevices;
+  const md=navigator.mediaDevices,what=kind==='mic'?'ไมค์':'การแชร์เสียงแท็บ';
+  if(!allowed(kind==='mic'?'microphone':'display-capture')){
+    wantPop=true;$('#st').textContent='หน้านี้ถูกฝังในเว็บอื่น (iframe) เบราว์เซอร์จึงไม่ยอมให้ใช้'+what+' ให้เปิดหน้านี้ในแท็บใหม่ด้วยปุ่มข้างข้อความนี้ หรือโฮสต์ในที่ที่ไม่ครอบหน้าด้วย iframe เช่น GitHub Pages';return}
   if(kind==='mic'&&!(md&&md.getUserMedia)){$('#st').textContent='เบราว์เซอร์นี้ไม่รองรับไมค์ (ต้องเปิดผ่านเว็บ https)';return}
   if(kind==='cap'&&!(md&&md.getDisplayMedia)){$('#st').textContent='เสียงจากคอมใช้ได้เฉพาะ Chrome/Edge บนคอม บนมือถือให้ใช้โหมดไมค์แทน';return}
   try{
     const st=kind==='mic'
       ?await md.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}})
-      :await md.getDisplayMedia({video:true,audio:true});
-    if(!st.getAudioTracks().length){st.getTracks().forEach(t=>t.stop());$('#st').textContent='ไม่ได้ติ๊ก "แชร์เสียงแท็บ" ลองกดใหม่แล้วติ๊กช่องนั้น';return}
+      :await md.getDisplayMedia({video:true,audio:true,systemAudio:'include',selfBrowserSurface:'include',surfaceSwitching:'include'});
+    if(!st.getAudioTracks().length){st.getTracks().forEach(t=>t.stop());$('#st').textContent='ไม่ได้เสียงมาด้วย ตอนเลือกให้เลือกแท็บ (ไม่ใช่หน้าต่าง/ทั้งจอ) แล้วติ๊ก "แชร์เสียงแท็บ" ที่มุมล่างของหน้าต่างเลือก';return}
     aCtx=aCtx||new (window.AudioContext||window.webkitAudioContext)();
     if(aCtx.state==='suspended')await aCtx.resume();
     aAn=aAn||aCtx.createAnalyser();aAn.fftSize=512;aAn.smoothingTimeConstant=.6;
     aSrc=aCtx.createMediaStreamSource(new MediaStream(st.getAudioTracks()));
     aSrc.connect(aAn);aBuf=new Uint8Array(aAn.frequencyBinCount);
-    aStream=st;aKind=kind;
+    aStream=st;aKind=kind;heard=false;pk=.06;
     st.getTracks().forEach(t=>t.addEventListener('ended',()=>{if(aStream===st)audioStop()}));
     drawAud();
     $('#st').textContent=kind==='mic'?'ไมค์เปิดแล้ว เอฟเฟกต์จะขยับตามเสียงจากลำโพง':'กำลังฟังเสียงจากแท็บที่เลือก (ระหว่างแชร์ เบราว์เซอร์จะขึ้นแถบแจ้งเตือน)';
-  }catch(e){$('#st').textContent='เปิดไม่สำเร็จ หรือไม่ได้อนุญาต ('+(e&&e.name||'error')+')'}
+    setTimeout(()=>{if(aStream===st&&!heard)$('#st').textContent='เปิดแล้วแต่ยังไม่ได้ยินเสียงเลย '+(kind==='mic'?'ตรวจว่าเพลงเล่นอยู่ เสียงดังพอ และไมค์ไม่ถูกปิด':'ตรวจว่าเลือกแท็บที่กำลังเล่นเพลง และติ๊ก "แชร์เสียงแท็บ"')},4000);
+  }catch(e){
+    const nm=e&&e.name;
+    if(nm==='NotAllowedError'&&framed)wantPop=true;
+    $('#st').textContent=nm==='NotAllowedError'?(framed?'ถูกปฏิเสธสิทธิ์ อาจเพราะหน้านี้ถูกฝังในเว็บอื่น ลองเปิดในแท็บใหม่ด้วยปุ่มข้างข้อความนี้':'ถูกปฏิเสธสิทธิ์ (หรือกดยกเลิก) กดอนุญาตที่แถบด้านบนของเบราว์เซอร์แล้วลองใหม่')
+      :nm==='NotFoundError'?'ไม่พบไมค์ในเครื่อง':nm==='NotReadableError'?'ไมค์ถูกโปรแกรมอื่นใช้อยู่':'เปิดไม่สำเร็จ ('+(nm||'error')+')';
+  }
 }
 function audio(){
   if(!aKind||!aAn){if(env>.01||lvl>.01){lvl*=.9;env*=.85}else{lvl=0;env=0}}
   else{
+    const now=performance.now();
+    if(aCtx&&aCtx.state==='suspended'&&now-lastRes>1000){lastRes=now;aCtx.resume()}
     aAn.getByteFrequencyData(aBuf);
     let sm=0;for(let i=1;i<=8;i++)sm+=aBuf[i];
-    const x=sm/8/255;lvl+=(x-lvl)*.4;avg+=(lvl-avg)*.02;
-    env=Math.max(env*.88,lvl>avg*1.25+.05?Math.min(1,(lvl-avg)*4+.3):0);
+    const raw=sm/8/255;if(raw>.004)heard=true;
+    pk=Math.max(pk*.998,raw,.06);const x=Math.min(1,raw/pk);
+    lvl+=(x-lvl)*.4;avg+=(lvl-avg)*.02;
+    env=Math.max(env*.88,lvl>avg*1.2+.04?Math.min(1,(lvl-avg)*4+.3):0);
   }
+  vuI.style.width=(lvl*100).toFixed(0)+'%';
   const p=Math.min(1,lvl*auK*1.6);
   if(Math.abs(p-lastP)>.03||(p===0&&lastP!==0)){lastP=p;code.style.setProperty('--pulse',p.toFixed(2))}
 }
+let toastT=0;
+function toast(m){
+  if(!m||performance.now()<1500){wantPop=false;return}
+  $('#tmsg').textContent=m;$('#popb').hidden=!wantPop;wantPop=false;
+  const el=$('#toast');el.classList.add('on');clearTimeout(toastT);
+  toastT=setTimeout(()=>el.classList.remove('on'),Math.min(9000,2500+m.length*45));
+}
+if(window.MutationObserver)new MutationObserver(()=>toast($('#st').textContent)).observe($('#st'),{childList:true,characterData:true,subtree:true});
+$('#popb').onclick=()=>window.open(location.href.split('#')[0]+(curId?'#v='+curId:''),'_blank');
 $('#mic').onclick=()=>audioStart('mic');$('#cap').onclick=()=>audioStart('cap');
 function getSettings(){return {m:mode,zc:ZOOM.clip,zp:ZOOM.pan,ls:lstyle,th:theme,fo:store.get('font','Sarabun'),k:store.get('k',1),fl:follow}}
 function applySettings(o){
